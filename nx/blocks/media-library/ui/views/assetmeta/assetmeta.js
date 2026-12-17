@@ -5,10 +5,7 @@ import {
 } from '../../../core/asset-metadata.js';
 import { getMediaType } from '../../../core/media.js';
 
-const [formStyle, style] = await Promise.all([
-  loadStyle(new URL('../../../../../../nx2/styles/form.css', import.meta.url).href),
-  loadStyle(import.meta.url),
-]);
+const style = await loadStyle(import.meta.url);
 
 const EMPTY = normalizeMeta();
 
@@ -34,7 +31,7 @@ class NxAssetMeta extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.shadowRoot.adoptedStyleSheets = [formStyle, style];
+    this.shadowRoot.adoptedStyleSheets = [style];
   }
 
   willUpdate(changed) {
@@ -113,25 +110,26 @@ class NxAssetMeta extends LitElement {
       <form class="asset-meta" @submit=${this._save} aria-busy=${busy ? 'true' : 'false'}>
         <div class="heading">
           <h3>Asset metadata</h3>
-          <a href=${this._formUrl()} target="_blank" rel="noopener" title="Open in the form editor">${metaDocPath(this._path).replace(/\.html$/, '')}</a>
+          <a href=${this._formUrl()} target="_blank" rel="noopener"
+            title=${metaDocPath(this._path).replace(/\.html$/, '')}>Open in form editor</a>
         </div>
-        <label class="nx-form-field">Title
-          <input class="nx-input" name="title" .value=${meta.title} ?disabled=${busy}>
+        <label class="field">Title
+          <input class="input" name="title" .value=${meta.title} ?disabled=${busy}>
         </label>
         ${isImage ? html`
-          <label class="nx-form-field">Alt text
-            <input class="nx-input" name="alt" .value=${meta.alt} ?disabled=${busy}
+          <label class="field">Alt text
+            <input class="input" name="alt" .value=${meta.alt} ?disabled=${busy}
               placeholder="Describe the image for screen readers">
           </label>` : nothing}
-        <label class="nx-form-field">Description
-          <textarea class="nx-input" name="description" rows="3" .value=${meta.description} ?disabled=${busy}></textarea>
+        <label class="field">Description
+          <textarea class="input" name="description" rows="3" .value=${meta.description} ?disabled=${busy}></textarea>
         </label>
-        <label class="nx-form-field">Tags
-          <input class="nx-input" name="tags" .value=${meta.tags.join(', ')} ?disabled=${busy}
+        <label class="field">Tags
+          <input class="input" name="tags" .value=${meta.tags.join(', ')} ?disabled=${busy}
             placeholder="Comma separated">
         </label>
         <div class="actions">
-          <button type="submit" class="nx-form-btn-primary" ?disabled=${busy}>
+          <button type="submit" class="save" ?disabled=${busy}>
             ${this._status === 'saving' ? 'Saving…' : 'Save metadata'}
           </button>
           ${this._renderStatus()}
