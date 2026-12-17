@@ -38,6 +38,7 @@ import loadScript from '../../../../../utils/script.js';
 import { SUPPORTED_FILES } from '../../../../../public/utils/constants.js';
 import { Domains, MediaType } from '../../../core/constants.js';
 import { getMessage } from '../../../core/messages.js';
+import '../assetmeta/assetmeta.js';
 
 const style = await loadStyle(import.meta.url);
 const nx = `${new URL(import.meta.url).origin}/nx`;
@@ -1178,6 +1179,9 @@ class NxMediaInfo extends LitElement {
     return html`
       <div class="tab-content">
         <div class="metadata-section">
+          ${isFragment ? '' : html`
+            <nx-asset-meta .media=${this.media} .org=${this.org} .repo=${this.repo}></nx-asset-meta>
+          `}
           <div class="metadata-grid-container">
             <div class="metadata-grid">
               <div class="grid-heading">Property</div>

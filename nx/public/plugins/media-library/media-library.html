@@ -43,8 +43,10 @@
     } else {
       // In iframe - try to load normally
       try {
-        const { setConfig, getColorScheme } = await import('https://da.live/nx/scripts/nexter.js');
-        const DA_SDK_module = await import('https://da.live/nx/utils/sdk.js');
+        // Resolve nx from where this page is served (da.live, a branch or a fork).
+        const nx = (path) => new URL(`../../../${path}`, window.location.href).href;
+        const { setConfig, getColorScheme } = await import(nx('scripts/nexter.js'));
+        const DA_SDK_module = await import(nx('utils/sdk.js'));
         const DA_SDK = DA_SDK_module.default;
 
         // Set color scheme for dark mode support
@@ -67,14 +69,14 @@
         const { context, token } = await DA_SDK;
 
         // Import media library's ims-adapter BEFORE creating the element
-        const { setImsDetails } = await import('https://da.live/nx/blocks/media-library/core/ims-adapter.js');
+        const { setImsDetails } = await import(nx('blocks/media-library/core/ims-adapter.js'));
 
         // Inject token from DA_SDK into media library's ims-adapter
         if (token) {
           setImsDetails(token);
         }
 
-        await import('https://da.live/nx/blocks/media-library/media-library.js');
+        await import(nx('blocks/media-library/media-library.js'));
 
         const ml = document.createElement('nx-media-library');
         const { org, repo } = context || {};

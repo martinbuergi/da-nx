@@ -6,6 +6,7 @@ import { getMediaType, getSubtype } from './media.js';
 import { decodeDisplayName, getFileName } from './files.js';
 import { getMessage } from './messages.js';
 import { isMediaLibraryPluginMode, withTimeout } from './utils.js';
+import { getAssetAlt } from './asset-metadata.js';
 
 function escapeCsvCell(value) {
   if (value == null) return '';
@@ -58,6 +59,11 @@ function escapeHtml(str) {
     '"': '&quot;',
     "'": '&#39;',
   }[char]));
+}
+
+export function buildImageInsertHtml(url, alt = '') {
+  const altAttr = alt ? ` alt="${escapeHtml(alt)}"` : '';
+  return `<img src="${escapeHtml(url)}"${altAttr}>`;
 }
 
 const DA_SDK_LOAD_MS = 3000;
@@ -127,14 +133,13 @@ async function resolveImageAuthoringUrl({ media, org, repo }) {
   return `${DA_CONTENT}${sourcePath}${url.search}${url.hash}`;
 }
 
-async function insertMediaViaPluginSdk(media) {
+async function insertMediaViaPluginSdk(media, alt = '') {
   const mediaUrl = media.url;
   const mediaType = getMediaType(media);
   const actions = await getDaSdkActions();
 
   if (mediaType === 'image') {
-    const escapedUrl = escapeHtml(mediaUrl);
-    actions.sendHTML(`<img src="${escapedUrl}">`);
+    actions.sendHTML(buildImageInsertHtml(mediaUrl, alt));
   } else {
     const { html } = buildMediaLinkInsertHtml(media);
     actions.sendHTML(html);
@@ -144,7 +149,7 @@ async function insertMediaViaPluginSdk(media) {
   actions.closeLibrary?.();
 }
 
-async function copyImageToClipboard(imageUrl, org, repo, usePreviewDaLive = false) {
+async function copyImageToClipboard(imageUrl, org, repo, usePreviewDaLive = false, alt = '') {
   const fetchUrl = (org && repo && usePreviewDaLive)
     ? resolveMediaUrl(imageUrl, org, repo, true)
     : imageUrl;
@@ -210,10 +215,9 @@ async function copyImageToClipboard(imageUrl, org, repo, usePreviewDaLive = fals
   // Copy multiple formats like browser's "Copy image" does
   // Use original imageUrl (not fetchUrl) so pasted content has canonical URLs
   // that work in published documents, not preview-specific URLs
-  const escapedUrl = escapeHtml(imageUrl);
   const clipboardItem = new ClipboardItem({
     [mimeType]: clipboardBlob,
-    'text/html': new Blob([`<img src="${escapedUrl}">`], { type: 'text/html' }),
+    'text/html': new Blob([buildImageInsertHtml(imageUrl, alt)], { type: 'text/html' }),
     'text/plain': new Blob([imageUrl], { type: 'text/plain' }),
   });
 
@@ -225,10 +229,13 @@ export async function copyMediaToClipboard(media, org, repo, usePreviewDaLive = 
   const plugin = isMediaLibraryPluginMode();
 
   try {
-    const mediaUrl = await resolveImageAuthoringUrl({ media, org, repo });
+    const [mediaUrl, alt] = await Promise.all([
+      resolveImageAuthoringUrl({ media, org, repo }),
+      mediaType === 'image' ? getAssetAlt(media, org, repo) : '',
+    ]);
     if (plugin) {
       try {
-        await insertMediaViaPluginSdk({ ...media, url: mediaUrl });
+        await insertMediaViaPluginSdk({ ...media, url: mediaUrl }, alt);
         return { silent: true };
       } catch (pluginErr) {
         // eslint-disable-next-line no-console
@@ -248,7 +255,7 @@ export async function copyMediaToClipboard(media, org, repo, usePreviewDaLive = 
     }
 
     if (mediaType === 'image') {
-      await copyImageToClipboard(mediaUrl, org, repo, usePreviewDaLive);
+      await copyImageToClipboard(mediaUrl, org, repo, usePreviewDaLive, alt);
       if (plugin) {
         return {
           heading: getMessage('NOTIFY_PLUGIN_FALLBACK_HEADING'),
