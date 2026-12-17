@@ -204,6 +204,7 @@ export function getMediaLibraryHostMode() {
   if (typeof window === 'undefined' || !window.location?.pathname) {
     return 'app';
   }
+  if (new URLSearchParams(window.location.search).get('mode') === 'app') return 'app';
   return window.location.pathname.includes('/apps/media-library') ? 'app' : 'plugin';
 }
 
