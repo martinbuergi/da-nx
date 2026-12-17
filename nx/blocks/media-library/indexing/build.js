@@ -51,8 +51,12 @@ async function runWorkerBuild(
   onProgress,
   onProgressiveData,
 ) {
-  // Get runtime context
-  const imsToken = window.adobeIMS?.getAccessToken?.()?.token;
+  // Get runtime context (injected plugin token when hosted outside da.live)
+  let imsToken = window.adobeIMS?.getAccessToken?.()?.token;
+  if (!imsToken) {
+    const { initIms } = await import('../core/ims-adapter.js');
+    imsToken = (await initIms())?.accessToken?.token;
+  }
   if (!imsToken) {
     throw new Error('No IMS token available');
   }
