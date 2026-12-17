@@ -39,7 +39,8 @@ export function getLocale(locales) {
 
 export const env = (() => {
   const { host } = window.location;
-  if (host.endsWith('.aem.live')) return 'prod';
+  // da.live serves same-org plugins through its preview proxy (branch--site--org.preview.da.live)
+  if (host.endsWith('.aem.live') || host.endsWith('.preview.da.live')) return 'prod';
   if (!['--', 'local'].some((check) => host.includes(check))) return 'prod';
   if (['--'].some((check) => host.includes(check))) return 'stage';
   return 'dev';
