@@ -12,6 +12,16 @@
       }
     }
   </script>
+  <script>
+    // The host posts its one-time ready message ~750ms after load; keep it in case the SDK
+    // module (loaded through the preview proxy) is not listening yet.
+    window.addEventListener('message', function bufferReady(e) {
+      if (e.data && e.data.ready && e.ports && e.ports.length) {
+        window.daReadyEvent = e;
+        window.removeEventListener('message', bufferReady);
+      }
+    });
+  </script>
 </head>
 <body>
   <div class="nx-app">
@@ -48,6 +58,10 @@
         const { setConfig, getColorScheme } = await import(nx('scripts/nexter.js'));
         const DA_SDK_module = await import(nx('utils/sdk.js'));
         const DA_SDK = DA_SDK_module.default;
+        const early = window.daReadyEvent;
+        if (early) {
+          window.dispatchEvent(new MessageEvent('message', { data: early.data, ports: [...early.ports] }));
+        }
 
         // Set color scheme for dark mode support
         const updateColorScheme = () => {
